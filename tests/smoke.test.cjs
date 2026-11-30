@@ -190,9 +190,9 @@ test('mobile component fields have readable labels',()=>{
 test('installed mobile app uses current CSS and supports landscape',()=>{
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
-  assert.match(sw, /designerflow-shell-v12/);
-  assert.match(sw, /assets\/home\.css/);
-  assert.match(sw, /assets\/home-inspiration\.js/);
+  assert.match(sw, /designerflow-shell-v13/);
+  assert.match(sw, /assets\/home\.css\?v=fullscreen-v1/);
+  assert.match(sw, /assets\/home-inspiration\.js\?v=fullscreen-v1/);
   assert.match(sw, /assets\/home-backgrounds\/coast-01\.webp/);
   assert.match(sw, /orizon-theme\.css\?v=mobile-sidebar-v1/);
   assert.match(html, /orizon-theme\.css\?v=mobile-sidebar-v1/);

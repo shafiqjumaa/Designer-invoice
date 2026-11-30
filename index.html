@@ -20,7 +20,7 @@
 <script src="assets/google-drive.js"></script>
 <script src="assets/studio.js"></script>
 <script src="assets/backup-folder.js"></script>
-<script src="assets/home-inspiration.js"></script>
+<script src="assets/home-inspiration.js?v=fullscreen-v1"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <!-- Firebase (تخزين سحابي + مزامنة + دعم العمل بدون إنترنت) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -197,7 +197,7 @@ details summary::-webkit-details-marker{display:none;}
 </style>
 <link rel="stylesheet" href="assets/orizon-theme.css?v=mobile-sidebar-v1">
 <link rel="stylesheet" href="assets/invoice.css?v=2">
-<link rel="stylesheet" href="assets/home.css">
+<link rel="stylesheet" href="assets/home.css?v=fullscreen-v1">
 </head>
 <body>
 <div class="df-ambient" aria-hidden="true"><span class="glow glow-a"></span><span class="glow glow-b"></span><span class="glow glow-c"></span><span class="grid-layer"></span></div>
@@ -769,7 +769,7 @@ function renderLanding(){
         <button type="button" class="home-login" onclick="App.goLogin()">${icon("lock",16)} تسجيل الدخول</button>
       </nav>
     </header>
-    ${HomeInspiration.card(icon)}
+    ${HomeInspiration.card()}
     <footer class="home-attribution" lang="en" dir="ltr">Uicons by <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener noreferrer">Flaticon</a></footer>
   </main>`;
 }
@@ -871,8 +871,10 @@ function renderAdmin(){
     <p class="small">إذا تعذّر الاتصال فستظهر رسالة واضحة وخيار لإعادة المحاولة دون حذف بياناتك.</p>
   </div></div>`;
   const stats = calcStats();
+  const showHome = ST.adminPage === "dashboard" && !ST.cloudError;
   return `
-  <div class="admin-layout">
+  <div class="admin-layout${showHome ? " home-stage home-workspace" : ""}">
+    ${showHome ? HomeInspiration.background() : ""}
     <button type="button" class="mobile-menu-btn" onclick="App.toggleMobileNav()" aria-controls="designerSidebar" aria-expanded="false" aria-label="فتح القائمة">${icon("home",16)} القائمة</button>
     <button type="button" class="mobile-shade" onclick="App.toggleMobileNav()" aria-label="إغلاق القائمة"></button>
     <aside class="sidebar" id="designerSidebar">
@@ -908,7 +910,7 @@ function renderAdmin(){
         ${navBtn("settings","settings","الإعدادات")}
       </div>
       <div>
-        <button class="navbtn" style="background:var(--greenBg);color:var(--accent2);" onclick="App.goClient()">${icon('link',18)} <span class="navlabel">فتح كنموذج للعميل</span></button>
+        <button class="navbtn df-client-entry" onclick="App.goClient()">${icon('link',18)} <span class="navlabel">فتح كنموذج للعميل</span></button>
         <button class="navbtn" onclick="App.lock()">${icon('logout',18)} <span class="navlabel">تسجيل الخروج</span></button>
         <div style="padding:14px 10px 2px;font-size:10px;color:var(--muted);">
           Uicons by <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener noreferrer" style="color:var(--muted);text-decoration:underline;">Flaticon</a>
@@ -981,9 +983,8 @@ function pageDashboard(stats){
   const recentBatches = DB.batches.slice(-5).reverse();
   const summaryOpen = document.getElementById("dashboardSummary")?.open;
   return `
-  <div class="home-stage home-dashboard">
-    ${HomeInspiration.background()}
-    ${HomeInspiration.card(icon)}
+  <div class="home-dashboard">
+    ${HomeInspiration.card()}
   </div>
   <details class="home-dashboard-summary" id="dashboardSummary" ${summaryOpen ? "open" : ""}>
   <summary>${icon("trendUp",18)} ملخّص العمل <span class="home-summary-chevron" aria-hidden="true">${icon("chevronLeft",16)}</span></summary>

@@ -51,14 +51,9 @@ const HomeInspiration = (() => {
       source: "https://www.moma.org/louise_bourgeois/lb_essay_2017.pdf#page=23"
     }
   ];
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const formatNumber = value => String(value).padStart(2, "0");
-  const photoUrl = index => `assets/home-backgrounds/coast-${formatNumber(index + 1)}.webp`;
-  const position = index => `${formatNumber(index + 1)} / ${formatNumber(quotes.length)}`;
-  const rotationLabel = () => paused ? "تشغيل التبديل التلقائي" : "إيقاف التبديل التلقائي";
+  const photoUrl = index => `assets/home-backgrounds/coast-${String(index + 1).padStart(2, "0")}.webp`;
   let index = 0;
-  let paused = motion.matches;
-  let cleanup;
+  let listeners;
 
   function background() {
     return `<div class="home-photos" aria-hidden="true">
@@ -67,99 +62,98 @@ const HomeInspiration = (() => {
     </div>`;
   }
 
-  function card(icon) {
+  function card() {
     const quote = quotes[index];
-    return `<section class="home-inspiration" data-home-inspiration aria-label="اقتباسات ملهمة">
-      <figure class="home-quote" aria-live="${paused ? "polite" : "off"}" aria-atomic="true">
+    return `<section class="home-inspiration" tabindex="0" aria-label="اقتباسات ملهمة" aria-description="استخدم عجلة الماوس أو مفاتيح الأسهم لتبديل الاقتباس.">
+      <figure class="home-quote" aria-live="polite" aria-atomic="true">
         <span class="home-quote-mark" aria-hidden="true">“</span>
         <blockquote cite="${quote.source}"><p>${quote.text}</p></blockquote>
         <figcaption><a href="${quote.source}" target="_blank" rel="noopener noreferrer" title="مصدر الاقتباس">${quote.name}</a></figcaption>
       </figure>
-      <div class="home-quote-controls">
-        <button type="button" data-quote-action="previous" aria-label="الاقتباس السابق" title="الاقتباس السابق">${icon("chevronRight",18)}</button>
-        <span class="home-quote-position" dir="ltr" aria-hidden="true">${position(index)}</span>
-        <button type="button" data-quote-action="next" aria-label="الاقتباس التالي" title="الاقتباس التالي">${icon("chevronLeft",18)}</button>
-        <button type="button" class="home-quote-toggle" data-quote-action="toggle" data-paused="${paused}" aria-label="${rotationLabel()}" title="${rotationLabel()}"><span aria-hidden="true"></span></button>
-      </div>
     </section>`;
   }
 
   function mount(stage) {
-    cleanup?.();
-    cleanup = undefined;
+    listeners?.abort();
+    listeners = undefined;
     if (!stage) return;
 
-    const listeners = new AbortController();
-    const options = {signal: listeners.signal};
-    const card = stage.querySelector("[data-home-inspiration]");
+    listeners = new AbortController();
+    const {signal} = listeners;
+    const gestureArea = stage.querySelector(".home-dashboard") || stage;
+    const card = gestureArea.querySelector(".home-inspiration");
     const figure = card.querySelector("figure");
     const blockquote = figure.querySelector("blockquote");
     const quoteText = blockquote.querySelector("p");
     const author = figure.querySelector("a");
-    const quotePosition = card.querySelector(".home-quote-position");
-    const toggle = card.querySelector("[data-quote-action=toggle]");
     const photos = [...stage.querySelectorAll(".home-photo")];
     let activePhoto = 0;
     let request = 0;
-    let timer;
+    let wheelDirection = 0;
+    let wheelDistance = 0;
+    let lastWheelTime = -Infinity;
+    let touchStart;
 
-    function move(step) {
-      index = (index + step + quotes.length) % quotes.length;
-      const {text, name, source} = quotes[index];
+    function updateQuote({text, name, source}) {
       quoteText.textContent = text;
       author.textContent = name;
       author.href = source;
       blockquote.cite = source;
-      quotePosition.textContent = position(index);
+    }
 
+    async function move(step) {
+      index = (index + step + quotes.length) % quotes.length;
+      const quote = quotes[index];
       const upcoming = photos[1 - activePhoto];
       upcoming.src = photoUrl(index);
       const photoRequest = ++request;
-      upcoming.decode().then(() => {
-        if (listeners.signal.aborted || request !== photoRequest) return;
+      const loaded = await upcoming.decode().then(() => true, () => false);
+      if (signal.aborted || request !== photoRequest) return;
+      if (loaded) {
         upcoming.classList.add("is-current");
         photos[activePhoto].classList.remove("is-current");
         activePhoto = 1 - activePhoto;
-      }).catch(() => {});
-    }
-
-    function schedule() {
-      clearInterval(timer);
-      if (!paused && !document.hidden) {
-        timer = setInterval(() => {
-          if (document.activeElement !== author) move(1);
-        }, 10000);
       }
+      updateQuote(quote);
     }
 
-    function updatePlayback() {
-      toggle.dataset.paused = String(paused);
-      toggle.setAttribute("aria-label", rotationLabel());
-      toggle.title = rotationLabel();
-      figure.setAttribute("aria-live", paused ? "polite" : "off");
-      schedule();
-    }
+    gestureArea.addEventListener("wheel", event => {
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? gestureArea.clientHeight : 1;
+      if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      event.preventDefault();
 
-    card.addEventListener("click", event => {
-      const action = event.target.closest("[data-quote-action]")?.dataset.quoteAction;
-      if (action === "toggle") {
-        paused = !paused;
-        updatePlayback();
-      } else if (action) {
-        move(action === "next" ? 1 : -1);
-        schedule();
+      const direction = Math.sign(event.deltaY);
+      if (direction !== wheelDirection || event.timeStamp - lastWheelTime > 180) wheelDistance = 0;
+      wheelDirection = direction;
+      lastWheelTime = event.timeStamp;
+      const previousDistance = wheelDistance;
+      wheelDistance += Math.abs(event.deltaY) * unit;
+      if (previousDistance < 42 && wheelDistance >= 42) move(direction);
+    }, {signal, passive: false});
+
+    card.addEventListener("keydown", event => {
+      if (event.target !== card || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const steps = {ArrowDown: 1, ArrowUp: -1, ArrowLeft: 1, ArrowRight: -1};
+      const step = steps[event.key];
+      if (step) {
+        event.preventDefault();
+        if (!event.repeat) move(step);
       }
-    }, options);
-    document.addEventListener("visibilitychange", schedule, options);
-    motion.addEventListener("change", event => {
-      paused = event.matches;
-      updatePlayback();
-    }, options);
-    schedule();
-    cleanup = () => {
-      listeners.abort();
-      clearInterval(timer);
-    };
+    }, {signal});
+
+    gestureArea.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && event.isPrimary && !event.target.closest("a, button")) {
+        touchStart = {x: event.clientX, y: event.clientY};
+      }
+    }, {signal});
+    gestureArea.addEventListener("pointercancel", () => { touchStart = undefined; }, {signal});
+    gestureArea.addEventListener("pointerup", event => {
+      if (event.pointerType !== "touch" || !event.isPrimary || !touchStart) return;
+      const dx = event.clientX - touchStart.x;
+      const dy = event.clientY - touchStart.y;
+      touchStart = undefined;
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) move(Math.sign(dx));
+    }, {signal});
   }
 
   return {background, card, mount};
