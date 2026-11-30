@@ -169,6 +169,7 @@ test('mobile layout handles small widths, keyboard and screen safe areas',()=>{
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /font-size:16px!important/);
   assert.match(css, /max-height:calc\(100dvh/);
+  assert.match(css, /\.sidebar\{\s*position:fixed;\s*width:min\(308px,86vw\)/);
   assert.match(css, /\.df-kpi-grid/);
   assert.match(css, /\.modal-overlay/);
   assert.match(css, /\.invoice-paper/);
@@ -189,8 +190,11 @@ test('mobile component fields have readable labels',()=>{
 test('installed mobile app uses current CSS and supports landscape',()=>{
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
-  assert.match(sw, /designerflow-shell-v11/);
-  assert.match(sw, /orizon-theme\.css\?v=transparent-mark-v1/);
-  assert.match(html, /orizon-theme\.css\?v=transparent-mark-v1/);
+  assert.match(sw, /designerflow-shell-v12/);
+  assert.match(sw, /assets\/home\.css/);
+  assert.match(sw, /assets\/home-inspiration\.js/);
+  assert.match(sw, /assets\/home-backgrounds\/coast-01\.webp/);
+  assert.match(sw, /orizon-theme\.css\?v=mobile-sidebar-v1/);
+  assert.match(html, /orizon-theme\.css\?v=mobile-sidebar-v1/);
   assert.equal(manifest.orientation,'any');
 });

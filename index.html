@@ -20,6 +20,7 @@
 <script src="assets/google-drive.js"></script>
 <script src="assets/studio.js"></script>
 <script src="assets/backup-folder.js"></script>
+<script src="assets/home-inspiration.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <!-- Firebase (تخزين سحابي + مزامنة + دعم العمل بدون إنترنت) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -194,8 +195,9 @@ details summary::-webkit-details-marker{display:none;}
   .theme-fab{top:14px;left:14px;}
 }
 </style>
-<link rel="stylesheet" href="assets/orizon-theme.css?v=transparent-mark-v1">
+<link rel="stylesheet" href="assets/orizon-theme.css?v=mobile-sidebar-v1">
 <link rel="stylesheet" href="assets/invoice.css?v=2">
+<link rel="stylesheet" href="assets/home.css">
 </head>
 <body>
 <div class="df-ambient" aria-hidden="true"><span class="glow glow-a"></span><span class="glow glow-b"></span><span class="glow glow-c"></span><span class="grid-layer"></span></div>
@@ -741,6 +743,7 @@ function render(){
   else if(ST.screen==="client") app.innerHTML = renderClientForm();
   else if(ST.screen==="admin") app.innerHTML = renderAdmin();
   else if(ST.screen==="publicInvoice") app.innerHTML = renderPublicInvoice(ST.publicInvoiceData);
+  HomeInspiration.mount(app.querySelector(".home-stage"));
   renderModal();
   if(document.documentElement.classList.contains("uicons-ready"))
     requestAnimationFrame(verifyFlaticonIcons);
@@ -757,15 +760,18 @@ function renderModal(){
 /* ===================== LANDING / LOGIN ===================== */
 function renderLanding(){
   return `
-  <div class="landing-wrap"><div class="landing-box">
-    <div class="logo-circle"><img class="df-app-mark" src="icons/designerflow.svg" alt=""></div>
-    <div class="df-eyebrow" style="margin-bottom:8px">DESIGNERFLOW · WORKSPACE</div>
-    <h1 style="margin:0 0 6px;font-size:26px;font-weight:750;">أهلاً بك في مساحة عملك</h1>
-    <p class="muted small" style="margin-bottom:24px;">مشاريعك، عملاؤك وفواتيرك في مكان واحد.</p>
-    <button class="option-btn" onclick="App.goClient()"><span class="icon-box" style="width:42px;height:42px;background:var(--accent);color:#fff;">${icon("clipboard",20)}</span><span><span class="bold" style="display:block;">تعبئة طلب مشروع</span><span class="muted small">للعملاء — استبيان سريع</span></span></button>
-    <button class="option-btn" onclick="App.goLogin()"><span class="icon-box" style="width:42px;height:42px;background:var(--amberBg);color:var(--amber);">${icon("lock",20)}</span><span><span class="bold" style="display:block;">دخول لوحة التحكم</span><span class="muted small">حساب آمن ومزامنة سحابية</span></span></button>
-    <div style="margin-top:24px;font-size:10px;color:var(--muted);">Uicons by <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">Flaticon</a></div>
-  </div></div>`;
+  <main class="home-stage home-landing">
+    ${HomeInspiration.background()}
+    <header class="home-header">
+      <h1 class="home-brand" lang="en"><img src="icons/designerflow.svg" alt="">DesignerFlow</h1>
+      <nav class="home-actions" aria-label="خيارات الموقع">
+        <button type="button" class="home-project" onclick="App.goClient()">${icon("clipboard",16)} طلب مشروع</button>
+        <button type="button" class="home-login" onclick="App.goLogin()">${icon("lock",16)} تسجيل الدخول</button>
+      </nav>
+    </header>
+    ${HomeInspiration.card(icon)}
+    <footer class="home-attribution" lang="en" dir="ltr">Uicons by <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener noreferrer">Flaticon</a></footer>
+  </main>`;
 }
 function renderLogin(){
   const cloudMode = isFirebaseConfigured();
@@ -913,13 +919,13 @@ function renderAdmin(){
       <header class="df-topbar">
         <div class="df-topbar-context">
           <div>
-            <span class="df-topbar-breadcrumb">DESIGNERFLOW / WORKSPACE</span>
-            <span class="df-topbar-heading">${({dashboard:"لوحة التحكم",team:"توزيع شغل الفريق",work:"المشاريع",clients:"العملاء",invoices:"الفواتير",contracts:"العقود",expenses:"المصاريف",subscriptions:"الاشتراكات",responses:"الطلبات",waitlist:"قائمة الانتظار",goals:"الأهداف",settings:"الإعدادات"})[ST.adminPage]||"مساحة العمل"}</span>
+            ${ST.adminPage === "dashboard" ? "" : '<span class="df-topbar-breadcrumb">DESIGNERFLOW / WORKSPACE</span>'}
+            <span class="df-topbar-heading">${({dashboard:"الرئيسية",team:"توزيع شغل الفريق",work:"المشاريع",clients:"العملاء",invoices:"الفواتير",contracts:"العقود",expenses:"المصاريف",subscriptions:"الاشتراكات",responses:"الطلبات",waitlist:"قائمة الانتظار",goals:"الأهداف",settings:"الإعدادات"})[ST.adminPage]||"مساحة العمل"}</span>
           </div>
         </div>
         <div class="df-topbar-actions">
           <span id="topbarSyncStatus">${topbarSyncStatusHtml()}</span>
-          <button class="df-topbar-search" type="button" onclick="App.setAdminPage('dashboard');document.getElementById('globalSearch')?.focus()" aria-label="بحث سريع">
+          <button class="df-topbar-search" type="button" onclick="App.focusGlobalSearch()" aria-label="بحث سريع">
             ${icon('search',15)} <span class="df-search-label">بحث سريع</span><kbd>/</kbd>
           </button>
           <details class="df-create-dropdown">
@@ -933,7 +939,7 @@ function renderAdmin(){
         </div>
       </header>
       <div class="main-inner">
-      ${backupBanner()}
+      ${ST.cloudError ? backupBanner() : ""}
       ${renderAdminPage(stats)}
       </div>
     </main>
@@ -973,21 +979,17 @@ function renderAdminPage(stats){
 /* ---------- DASHBOARD ---------- */
 function pageDashboard(stats){
   const recentBatches = DB.batches.slice(-5).reverse();
+  const summaryOpen = document.getElementById("dashboardSummary")?.open;
   return `
-  <section class="df-hero">
-    <div class="df-hero-copy">
-      <div class="df-eyebrow">DESIGNER WORKSPACE</div>
-      <h1>كل أعمالك، بصورة أوضح.</h1>
-      <p>راقب المشاريع والمدفوعات، وابدأ مهمتك التالية من مساحة واحدة منظمة.</p>
-    </div>
-    <div class="df-hero-orbit" aria-hidden="true"><img class="df-app-mark" src="icons/designerflow.svg" alt=""></div>
-  </section>
+  <div class="home-stage home-dashboard">
+    ${HomeInspiration.background()}
+    ${HomeInspiration.card(icon)}
+  </div>
+  <details class="home-dashboard-summary" id="dashboardSummary" ${summaryOpen ? "open" : ""}>
+  <summary>${icon("trendUp",18)} ملخّص العمل <span class="home-summary-chevron" aria-hidden="true">${icon("chevronLeft",16)}</span></summary>
+  <div class="home-summary-content">
+  ${backupBanner()}
   ${Studio.folderSetup()}${Studio.today()}
-  ${ST.cloudError?`<div class="banner" style="background:var(--roseBg);border:1px solid var(--rose);">
-    <div><b>تعذّر قراءة بيانات السحابة.</b><div class="small">هذه نسخة محلية للعرض فقط. لا يمكن تعديل البيانات قبل إعادة الاتصال. يمكنك تنزيل نسخة JSON للحفظ.</div></div>
-    <button class="btn btn-soft" onclick="App.exportBackup()">حفظ نسخة JSON</button>
-    <button class="btn btn-primary" onclick="App.retryCloudConnection()">إعادة المحاولة</button>
-  </div>`:""}
   <div class="grid g4 df-kpi-grid" style="margin-bottom:20px;">
     ${statCard("dollar","إيرادات الفواتير المدفوعة","$"+fmt(stats.profit),"var(--greenBg)","var(--green)")}
     ${statCard("clock","فواتير مرسلة غير مدفوعة","$"+fmt(stats.owed),"var(--amberBg)","var(--amber)")}
@@ -1011,6 +1013,8 @@ function pageDashboard(stats){
   </div>
   <h2 class="small bold muted" style="margin-bottom:10px;">آخر أعمال التصميم</h2>
   <div>${recentBatches.length===0? `<p class="muted small">لا يوجد أعمال بعد.</p>` : recentBatches.map(b=>{const total=(b.items||[]).reduce((s,it)=>s+itemTotal(it),0);return `<div class="card" style="margin-bottom:8px;padding:12px 16px;display:flex;justify-content:space-between;"><span class="small">${esc(b.title)} — ${esc(clientName(b.clientId))}</span><span class="muted small">$${fmt(total)}</span></div>`;}).join("")}</div>
+  </div>
+  </details>
   `;
 }
 function emptyState(iconName, text, ctaLabel, ctaOnclick){
@@ -1918,6 +1922,13 @@ const App = {
     else control?.focus({preventScroll:true});
   },
   setAdminPage(p){ document.body.classList.remove("nav-open");ST.adminPage=p; ST.openBatchId=null; render(); },
+  focusGlobalSearch(){
+    if(ST.adminPage!=="dashboard") App.setAdminPage("dashboard");
+    else if(document.body.classList.contains("nav-open")) App.toggleMobileNav();
+    const summary=document.getElementById("dashboardSummary");
+    if(summary) summary.open=true;
+    document.getElementById("globalSearch")?.focus();
+  },
   setWorkFilter(v){ ST.workFilter=v;render(); },
   setInvoiceFilter(v){ ST.invoiceFilter=v;render(); },
   searchGlobal(value){
@@ -2378,8 +2389,7 @@ document.addEventListener("keydown",e=>{
   const typing=["INPUT","TEXTAREA","SELECT"].includes(tag)||e.target?.isContentEditable;
   if(e.key==="/"&&!typing&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&ST.screen==="admin"){
     e.preventDefault();
-    App.setAdminPage("dashboard");
-    document.getElementById("globalSearch")?.focus();
+    App.focusGlobalSearch();
   }
   if(e.key==="Escape"){
     if(ST.modal){App.closeModal();return;}

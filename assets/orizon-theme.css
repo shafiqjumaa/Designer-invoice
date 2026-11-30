@@ -362,6 +362,7 @@ body.light .option-btn{background:#fff;}
   .df-ambient .glow{opacity:.15;filter:blur(40px);animation-duration:44s;will-change:auto;}
   .df-ambient .grid-layer{opacity:.07;}
   .sidebar{
+    position:fixed;
     width:min(308px,86vw);
     max-width:86vw;
     height:100dvh;max-height:100dvh;

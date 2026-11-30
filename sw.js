@@ -1,11 +1,14 @@
 /* DesignerFlow v4: application-shell cache only; user financial data stays
    in Firestore and account-scoped browser storage, never the shell cache. */
-const CACHE_NAME = "designerflow-shell-v11";
+const CACHE_NAME = "designerflow-shell-v12";
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./assets/orizon-theme.css?v=transparent-mark-v1",
+  "./assets/orizon-theme.css?v=mobile-sidebar-v1",
   "./assets/invoice.css?v=2",
+  "./assets/home.css",
+  "./assets/home-inspiration.js",
+  "./assets/home-backgrounds/coast-01.webp",
   "./assets/backup-folder.js",
   "./assets/studio.js",
   "./assets/google-drive.js",
